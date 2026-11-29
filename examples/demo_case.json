@@ -1,0 +1,145 @@
+{
+  "case": "demo-manufactured-consensus",
+  "items": [
+    {
+      "id": "e01",
+      "source_id": "core_accuser",
+      "timestamp": "2026-01-01T09:00:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "original post, archived",
+      "uncertainty": "No bank record attached"
+    },
+    {
+      "id": "e10",
+      "source_id": "amplifier_1",
+      "timestamp": "2026-01-01T09:05:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e11",
+      "source_id": "amplifier_2",
+      "timestamp": "2026-01-01T09:06:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e12",
+      "source_id": "amplifier_3",
+      "timestamp": "2026-01-01T09:07:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e13",
+      "source_id": "amplifier_4",
+      "timestamp": "2026-01-01T09:08:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e14",
+      "source_id": "amplifier_5",
+      "timestamp": "2026-01-01T09:09:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e15",
+      "source_id": "amplifier_6",
+      "timestamp": "2026-01-01T09:10:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e16",
+      "source_id": "amplifier_7",
+      "timestamp": "2026-01-01T09:11:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e17",
+      "source_id": "amplifier_8",
+      "timestamp": "2026-01-01T09:12:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "e18",
+      "source_id": "amplifier_9",
+      "timestamp": "2026-01-01T09:13:00+00:00",
+      "text": "The manager stole the client funds on Tuesday and lied about the transfer to everyone",
+      "stance": "supporting",
+      "kind": "claim",
+      "provenance": "",
+      "uncertainty": ""
+    },
+    {
+      "id": "w1",
+      "source_id": "independent_witness_1",
+      "timestamp": "2026-01-02T11:00:00+00:00",
+      "text": "I was in the office Tuesday and saw the manager hand the signed transfer form to accounting in person",
+      "stance": "supporting",
+      "kind": "fact",
+      "provenance": "witness statement 1, signed",
+      "uncertainty": ""
+    },
+    {
+      "id": "w2",
+      "source_id": "independent_witness_2",
+      "timestamp": "2026-01-03T11:00:00+00:00",
+      "text": "Accounting ledger I photographed shows the client transfer logged at 14:20 with two signatures",
+      "stance": "supporting",
+      "kind": "fact",
+      "provenance": "witness statement 2, signed",
+      "uncertainty": ""
+    },
+    {
+      "id": "w3",
+      "source_id": "independent_witness_3",
+      "timestamp": "2026-01-04T11:00:00+00:00",
+      "text": "Different client here \u2014 my payment arrived late but the receipt shows it was sent on time by the manager",
+      "stance": "supporting",
+      "kind": "fact",
+      "provenance": "witness statement 3, signed",
+      "uncertainty": ""
+    },
+    {
+      "id": "c01",
+      "source_id": "accounting_officer",
+      "timestamp": "2026-01-03T08:30:00+00:00",
+      "text": "Bank confirmation shows no missing client funds and the transfer in question was authorised by the client in writing",
+      "stance": "contradicting",
+      "kind": "fact",
+      "provenance": "bank confirmation letter, scanned",
+      "uncertainty": "Covers one transfer only, not all accounts"
+    }
+  ]
+}
