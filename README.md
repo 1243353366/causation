@@ -8,6 +8,27 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Tests](https://github.com/YOUR-USERNAME/causation/actions/workflows/tests.yml/badge.svg)](.github/workflows/tests.yml)
 
+## In plain terms
+
+Imagine someone gets accused of something, and suddenly ten accounts online are all saying the same thing. It *looks* true — everyone seems to agree.
+
+But what if nine of those ten are just copies of the first one? Then it's not ten witnesses. It's one voice, echoed ten times.
+
+**Causation is a sealed notebook for exactly that situation.**
+
+- It writes down *everything* — the evidence for the accusation **and** the evidence against it. Nothing gets quietly deleted.
+- Every page is sealed with a digital fingerprint. If anyone edits a page later, the seal breaks and everyone can see it was tampered with.
+- It counts how many voices are *actually independent*, instead of just counting heads.
+- It spots groups posting the same words at the same time, in lockstep — the tell-tale sign of a coordinated campaign rather than a genuine crowd.
+- It saves things *now*, before platforms delete old posts and backups, while memories are still fresh — because months later, people remember conflicts very differently from how they happened.
+- It writes down what we **don't** know, too.
+
+And it never — ever — says who is guilty or innocent. That's not its job.
+
+Its job is to keep the receipts straight, so that when a human has to judge — you, a lawyer, a journalist, a court — they're judging from a clean, complete record, not from whoever shouted loudest or whoever's memory sounds most confident.
+
+> Ten people repeating one claim is still one claim. Causation is how you prove the difference.
+
 ---
 
 ## The problem
