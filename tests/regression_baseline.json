@@ -1,0 +1,14 @@
+{
+  "demo_case_golden": {
+    "vault_verified": true,
+    "total_items": 14,
+    "raw_endorsements": 13,
+    "effective_independent_sources": 5,
+    "contradicting_preserved": 1,
+    "coordination_cluster_sizes": [10],
+    "coordination_scores_min": 0.9,
+    "legal_tier": 2,
+    "verdict": null,
+    "legal_conclusion": null
+  }
+}
