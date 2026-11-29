@@ -1,0 +1,31 @@
+name: regression-and-review
+on: [push, pull_request]
+jobs:
+  regression:
+    name: Regression (behaviour must not drift silently)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -e . pytest
+      - name: Full test suite
+        run: pytest -q
+      - name: Golden-baseline regression
+        run: pytest -q tests/test_regression.py
+      - name: End-to-end demo (CLI regression)
+        run: |
+          python -m causation demo --input examples/demo_case.json --out report
+          python -c "import json; r=json.load(open('report/report.json')); assert r['raw_endorsements']==13 and r['effective_independent_sources']==5 and r['verdict'] is None"
+  code-review:
+    name: Independent code review (what was NOT tested)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -e . pytest
+      - name: Independent checker — untested symbols, assumptions, negative/integration gaps
+        run: python scripts/independent_check.py --root . --src src --tests tests
+      - name: Byte-compile everything
+        run: python -m compileall -q src scripts
