@@ -1,0 +1,146 @@
+# Causation
+
+**An evidence-symmetry forensic platform that distinguishes independent corroboration from manufactured consensus.**
+
+> You don't need to defeat somebody's narrative. You build a system that doesn't need to believe anybody's narrative in the first place.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Tests](https://github.com/YOUR-USERNAME/causation/actions/workflows/tests.yml/badge.svg)](.github/workflows/tests.yml)
+
+---
+
+## The problem
+
+An allegation gains *social* credibility through repetition, apparent consensus, and the number of people endorsing it. That does not make it *evidentially* stronger.
+
+Social psychology has known this for decades:
+
+- **Asch conformity (1951):** Faced with a unanimous but wrong group, participants conformed 36.8% of the time. Add **one** dissenter — even a wrong one — and conformity falls ~75%. Unanimity, not numbers, does the work.
+- **Consensus / false-consensus bias:** Minorities overestimate the support they have; majorities underestimate their dominance. A loud cluster can *feel* like a majority.
+- **Repetition:** The same claim copied by 9 accounts is still 1 claim.
+
+Meanwhile, a coordinated cluster is a *vulnerability*, not a strength — if you can prove the coordination. Computer science calls this **Coordinated Inauthentic Behavior (CIB)** detection: synchronized posting, near-duplicate content, and dense similarity networks distinguish manufactured consensus from genuine shared interest.
+
+Causation combines both for the first time as a single forensic system:
+
+| Layer | Question it answers |
+|---|---|
+| **Psychology** | Is apparent unanimity doing the persuading, instead of evidence? |
+| **Technical** | Are these sources independent, or a coordinated network? |
+| **Legal / forensic** | Is there a preserved, auditable record — for *and* against — with provenance, chronology, and uncertainty intact? |
+
+## The foundational principle: Evidence Symmetry
+
+Causation is **not** an advocacy tool and it **never decides guilt or innocence**. It must:
+
+1. Preserve evidence **supporting** an allegation.
+2. Preserve evidence **contradicting** it.
+3. Identify **independent vs. duplicated** sources.
+4. Distinguish **facts from interpretations**.
+5. Record **uncertainty and missing information**.
+6. Produce an **auditable** record anyone can re-verify.
+
+That symmetry is also the answer to the ethics worry about "psychologizing": Causation does not infer motives. It does not say *"you just want power."* It shows, with hashes and timestamps, whether 10 voices are 10 independent witnesses — or 1 source repeated 10 times. Exposure by evidence, not by mind-reading. See [docs/ETHICS.md](docs/ETHICS.md).
+
+## What it does
+
+- **Hash-chained Evidence Vault** — Every item is SHA-256 hashed and chained to the previous item (like a ledger). Tamper with one record and the chain breaks on verification.
+- **Source Independence Scoring** — Near-duplicate text (Jaccard / token overlap), shared provenance, and temporal synchrony collapse duplicated sources into clusters. Report shows *effective independent sources*, not raw headcount.
+- **Coordination Detection** — Builds a user-similarity network (content similarity + posting synchrony), prunes weak edges, and finds dense coordinated clusters. Reports a coordination score per cluster, with the signals that produced it — no black box.
+- **Unanimity Breaker** — Explicitly surfaces dissent, contradicting items, and minority reports. In Asch terms: the system is engineered to *be* the one dissenter that restores independent judgment.
+- **Symmetry Report** — A single auditable JSON + Markdown report: supporting / contradicting / neutral counts, independent-source count, coordination clusters, chronology, missing-information list, and uncertainty notes.
+
+## Legal layer
+
+Coordination is not conspiracy. `src/causation/legal.py` organises the record in legally relevant shapes — who-moved-first chronology (as data, not a conclusion), evidence tiers separating **parallel behaviour** (Tier 1) and **coordinated behaviour** (Tier 2) from **coordination plus explicit agreement/knowledge indicia** (Tier 3), and a Rule 11 objective-basis documentation checklist derived from the symmetry report. That distinction is where the verified Colorado cases land: *Rosenblum v. Budd*, 2023 COA 72 ("a shared political ideology is insufficient to demonstrate… a meeting of the minds") and *Coomer v. Donald J. Trump for President, Inc.*, 2024 COA 35 (conspiracy claim failed for "no evidence of an agreement to defame"). It is **not legal advice**, recommends **no filing**, and `legal_conclusion` is always `None`. Full write-up, including an unverified quotation flagged as a research lead rather than precedent: [docs/LEGAL.md](docs/LEGAL.md).
+
+## Preservation
+
+Platforms delete things, and memory is reconstructive — so Causation preserves immediately. `src/causation/preservation.py` flags each item's preservation urgency against **unverified, platform-general** retention estimates (~30 days public, ~60 days backup, ~2–7 years for serious allegations; actual retention varies by platform/policy and must be checked per source), and flags recollections first recorded >30 days after the earliest item as `delayed_record` — a note about exposure to memory reconstruction, applied symmetrically to all sources, never a credibility verdict. This layer is **defensive only**: it contains nothing that provokes or engineers anyone's reaction, and deliberately provoking a person to distort their memory is manipulation this project explicitly rejects. See [docs/MEMORY_AND_RETENTION.md](docs/MEMORY_AND_RETENTION.md).
+
+## Quick start
+
+No dependencies. Python 3.10+ standard library only.
+
+```bash
+git clone https://github.com/YOUR-USERNAME/causation.git
+cd causation
+pip install -e .
+
+# Run the demo: 1 core accuser + 9 near-identical coordinated posts
+# vs. 3 genuinely independent witnesses + 1 contradicting record
+python -m causation demo --input examples/demo_case.json --out report/
+
+cat report/report.md
+python -m pytest -q
+```
+
+Expected demo headline (numbers will match the bundled fixture):
+
+```
+Raw endorsements:        13
+Effective independent:    5   <- after de-duplication / clustering
+Coordinated clusters:     1   (10 accounts: 1 core + 9 amplifiers, score 0.978)
+Contradicting evidence:   PRESERVED (1 item) — never suppressed
+Verdict issued:           NONE — Causation preserves, it does not convict
+```
+
+## CLI
+
+```bash
+causation ingest   --input case.json --vault vault.jsonl
+causation verify   --vault vault.jsonl
+causation analyze  --vault vault.jsonl --out report/
+causation demo     --input examples/demo_case.json --out report/
+```
+
+Input format: see [examples/demo_case.json](examples/demo_case.json) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
+## Architecture
+
+```
+                ┌─────────────────────┐
+  raw records → │  Evidence Vault     │  hash-chained, append-only
+                │  (vault.py)         │  provenance + chronology
+                └──────────┬──────────┘
+                           │
+          ┌────────────────┼────────────────┐
+          ▼                ▼                ▼
+  ┌───────────────┐ ┌─────────────┐ ┌────────────────┐
+  │ Independence  │ │ Coordination│ │ Symmetry       │
+  │ (independence)│ │ (coordination)│ │ (symmetry.py) │
+  │ dedupe, cluster│ │ similarity  │ │ for / against / │
+  │ effective N   │ │ graph, sync │ │ uncertain / missing│
+  └───────────────┘ └─────────────┘ └────────────────┘
+                           │
+                           ▼
+                ┌─────────────────────┐
+                │  Auditable Report   │  JSON + Markdown
+                │  (report.py)        │  NO verdict
+                └─────────────────────┘
+```
+
+Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Research background: [docs/RESEARCH.md](docs/RESEARCH.md)
+
+## Roadmap
+
+- [x] v0.1 — Vault, independence, coordination, symmetry report, CLI, demo
+- [ ] v0.2 — Ingestors: X / Reddit / RSS / email (mbox) / web-archive snapshots
+- [ ] v0.2 — Causal coordination model (ACCD-style): separate shared interest from directed coordination using temporal precedence
+- [ ] v0.3 — Signed timestamps (RFC 3161), WORM export, court-export bundle (PDF + hash manifest)
+- [ ] v0.3 — Graph visualisation of clusters
+- [ ] v0.4 — Multi-case comparison, legal-hold workflow, chain-of-custody roles
+- [ ] Never — Automated guilt/innocence verdicts. By design.
+
+## Ethics — read this before using it on people
+
+Causation is built to *avoid* psychologizing. It must not be used to label people coordinated without showing the signals, to suppress contradicting evidence, or to present a coordination score as proof of intent or conspiracy. A cluster is a pattern in data, not a motive in a mind. Legal conclusions (defamation, civil conspiracy) belong to courts, not this software. See [docs/ETHICS.md](docs/ETHICS.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The non-negotiable rule for PRs: **any feature that breaks evidence symmetry will not be merged.**
+
+## License
+
+MIT — see [LICENSE](LICENSE).
