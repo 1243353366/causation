@@ -11,6 +11,12 @@ requires-python = ">=3.10"
 license = {text = "MIT"}
 keywords = ["forensics", "coordinated-inauthentic-behavior", "evidence", "osint", "social-psychology"]
 
+[project.optional-dependencies]
+# Runtime is stdlib-only. Tests (and the independent checker, which
+# executes them) need pytest — a fresh clone does NOT have it, so the
+# checker must report "not executed", never "tests fail", without it.
+dev = ["pytest>=8"]
+
 [project.scripts]
 causation = "causation.cli:main"
 

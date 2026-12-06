@@ -1,5 +1,8 @@
-.PHONY: check regression review test
+.PHONY: check regression review test dev
 # Everything, one command: regression + code-review checks
+# First run on a fresh machine: `make dev` — pytest is not stdlib.
+dev:
+	pip install -e ".[dev]"
 check: test review
 test:
 	python -m pytest -q

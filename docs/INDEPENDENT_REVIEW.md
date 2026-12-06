@@ -49,6 +49,12 @@ with tests written from expected behaviour (`tests/test_independent_gaps.py`):
 
 ## Still honestly open
 
+- **pytest missing on a fresh machine** — the checker *executes* pytest, so
+  a clone without it used to report "Test suite FAILS" when no test had
+  run at all. Fixed: `pytest_missing()` in the checker now distinguishes
+  the two, the report says NOT EXECUTED with the `pip install -e '.[dev]'`
+  fix, and pytest is declared as a dev extra in `pyproject.toml`. The
+  README no longer claims "no dependencies" while running pytest.
 - **Unauthorised** — Causation has no auth layer (local library), so there
   is nothing to test yet. Flagged, not faked.
 - **Concurrent/conflict** — `Vault` is not documented thread-safe.

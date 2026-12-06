@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://github.com/YOUR-USERNAME/causation/actions/workflows/tests.yml/badge.svg)](.github/workflows/tests.yml)
+[![Tests](https://github.com/1243353366/causation/actions/workflows/tests.yml/badge.svg)](.github/workflows/tests.yml)
 
 ## In plain terms
 
@@ -86,12 +86,15 @@ Platforms delete things, and memory is reconstructive — so Causation preserves
 
 ## Quick start
 
-No dependencies. Python 3.10+ standard library only.
+Runtime: no dependencies — Python 3.10+ standard library only. Tests need
+pytest, which is **not** stdlib: install the dev extra first, or `make check`
+and the independent checker will report the suite as *not executed* rather
+than failing.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/causation.git
+git clone https://github.com/1243353366/causation.git
 cd causation
-pip install -e .
+pip install -e ".[dev]"
 
 # Run the demo: 1 core accuser + 9 near-identical coordinated posts
 # vs. 3 genuinely independent witnesses + 1 contradicting record

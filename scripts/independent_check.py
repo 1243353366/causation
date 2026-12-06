@@ -11,6 +11,8 @@ Design principle (independence):
 
 Checks (all deterministic, stdlib only):
   1. EXECUTION      — actually runs the test suite; a green claim is not trusted.
+                      If pytest itself is missing, that is reported as
+                      NOT EXECUTED — never as "tests fail".
   2. UNTESTED CODE  — every public function/class in source must be named
                       by at least one test. Untested != "looks fine".
   3. UNTESTED ASSUMPTIONS — scans source for unchecked assumptions:
@@ -82,6 +84,18 @@ def find_src_root(root: pathlib.Path, src_arg: str | None):
             # if src/ is a layout dir, descend into the package(s) inside it
             return root / cand
     return root
+
+def pytest_missing(output: str) -> bool:
+    """True when pytest itself is absent, as opposed to tests failing.
+
+    A fresh clone has no pytest (it is not stdlib), so `python -m pytest`
+    exits non-zero with "No module named pytest". That must never be
+    reported as "Test suite FAILS" — no test ran at all. This is the
+    checker applying its own rule to itself: an untested assumption
+    ("pytest is installed") must be named, not silently shared.
+    """
+    return "No module named pytest" in output
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Independent checker: what was NOT tested, what was ASSUMED")
@@ -158,14 +172,25 @@ def main(argv=None):
     for s in graph: dfs(s, s, [s], {s})
 
     # --- 1. execution ------------------------------------------------------
+    # pytest is a dev dependency, not stdlib: a fresh machine may not have
+    # it. Missing pytest => NOT EXECUTED (critical, but honestly labelled),
+    # never "tests fail" — no test ran.
     execution = {"ran": False, "passed": None, "summary": "not run (--no-run)"}
+    pytest_not_installed = False
     if not a.no_run and test_files:
         cmd = [sys.executable, "-m", "pytest", "-q", str(test_root)]
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
                            env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(src_root), "HOME": str(pathlib.Path.home())})
-        execution = {"ran": True, "passed": r.returncode == 0,
-                     "summary": (r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "",
-                     "command": " ".join(cmd)}
+        combined = (r.stdout + r.stderr).strip()
+        pytest_not_installed = pytest_missing(combined)
+        if pytest_not_installed:
+            execution = {"ran": False, "passed": None,
+                         "summary": "pytest NOT installed — suite NOT executed (pip install -e '.[dev]')",
+                         "command": " ".join(cmd)}
+        else:
+            execution = {"ran": True, "passed": r.returncode == 0,
+                         "summary": combined.splitlines()[-1] if combined else "",
+                         "command": " ".join(cmd)}
 
     # --- 7. coverage: honest UNKNOWN if unavailable -----------------------
     coverage = {"status": "unknown", "note": "coverage.py not available — line coverage NOT claimed"}
@@ -173,7 +198,9 @@ def main(argv=None):
     if chk.returncode == 0: coverage = {"status": "available", "note": "run: coverage run -m pytest && coverage report"}
 
     critical = []
-    if execution["ran"] and not execution["passed"]: critical.append("Test suite FAILS when actually executed")
+    if pytest_not_installed:
+        critical.append("Test suite was NOT executed — pytest is not installed (pip install -e '.[dev]')")
+    elif execution["ran"] and not execution["passed"]: critical.append("Test suite FAILS when actually executed")
     if untested: critical.append(f"{len(untested)} public symbol(s) never named by any test")
     if not neg_present: critical.append("No negative tests at all — suite only checks that things work")
     warnings = []

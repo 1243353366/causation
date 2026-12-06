@@ -58,3 +58,28 @@ def test_cli_main_demo_and_verify(tmp_path):
     out = tmp_path/"rep"
     assert main(["demo","--input",str(src),"--out",str(out)]) == 0
     assert (out/"report.json").exists() and (out/"report.md").exists()
+
+def _load_checker():
+    import importlib.util
+    path = pathlib.Path(__file__).parent.parent/"scripts/independent_check.py"
+    spec = importlib.util.spec_from_file_location("independent_check", path)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+def test_checker_distinguishes_missing_pytest_from_failing_tests():
+    # The fresh-machine bug: "No module named pytest" was reported as
+    # "Test suite FAILS" when no test had run at all.
+    chk = _load_checker()
+    assert chk.pytest_missing("/usr/bin/python3: No module named pytest") is True
+    assert chk.pytest_missing("36 passed in 0.09s") is False
+    assert chk.pytest_missing("FAILED tests/test_causation.py::test_x") is False
+
+def test_checker_no_run_reports_without_pytest(tmp_path):
+    # --no-run path must not claim execution it did not do, and must exit 0
+    # on this repo (0 untested symbols, negative tests present).
+    chk = _load_checker()
+    root = pathlib.Path(__file__).parent.parent
+    assert chk.main(["--root", str(root), "--no-run", "--out", str(tmp_path/"rep")]) == 0
+    report = json.loads((tmp_path/"rep/independent-report.json").read_text())
+    assert report["execution"]["ran"] is False
+    assert report["critical"] == []
