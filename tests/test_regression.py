@@ -37,5 +37,5 @@ def test_regression_report_keys_stable():
     """The report's public shape is an API. Removing/renaming a key is a breaking change."""
     r = _demo_report()
     for key in ("vault_verified","total_items","raw_endorsements","effective_independent_sources",
-                "duplicate_clusters","coordination_clusters","symmetry","chronology","legal","preservation","verdict"):
+                "duplicate_clusters","coordination_clusters","symmetry","chronology","legal","preservation","verdict","intake"):
         assert key in r, f"report key disappeared: {key}"

@@ -76,6 +76,10 @@ That symmetry is also the answer to the ethics worry about "psychologizing": Cau
 
 Coordination is not conspiracy. `src/causation/legal.py` organises the record in legally relevant shapes — who-moved-first chronology (as data, not a conclusion), evidence tiers separating **parallel behaviour** (Tier 1) and **coordinated behaviour** (Tier 2) from **coordination plus explicit agreement/knowledge indicia** (Tier 3), and a Rule 11 objective-basis documentation checklist derived from the symmetry report. That distinction is where the verified Colorado cases land: *Rosenblum v. Budd*, 2023 COA 72 ("a shared political ideology is insufficient to demonstrate… a meeting of the minds") and *Coomer v. Donald J. Trump for President, Inc.*, 2024 COA 35 (conspiracy claim failed for "no evidence of an agreement to defame"). It is **not legal advice**, recommends **no filing**, and `legal_conclusion` is always `None`. Full write-up, including an unverified quotation flagged as a research lead rather than precedent: [docs/LEGAL.md](docs/LEGAL.md).
 
+## Screenshot intake
+
+Start with a screenshot, not a conclusion. `src/causation/intake.py` parses the screenshot record (no OCR, no authenticity claim — the text is the transcription supplied, the original file is what must be preserved), then runs an agentic interview in a fixed order: your version, **your own contribution**, the other side's version, witnesses (first-hand vs heard-about-it), and optics (how it reads to a neutral stranger). It checks the record against best-evidence principles (tiers 0–3, Fed. R. Evid. 1002 / 901 / 106, hearsay and completeness flags to review), flags reported actions that may harm your own position (deleting or editing, contacting witnesses, posting publicly, admissions in writing, threats), and attaches the built-in civil + criminal general-knowledge base — in the module, in plain text, so it can be read and tested. Output is a lawyer-ready brief. It is **not legal advice**, issues **no verdict**, and does not replace a lawyer. Full write-up: [docs/INTAKE.md](docs/INTAKE.md).
+
 ## Preservation
 
 Platforms delete things, and memory is reconstructive — so Causation preserves immediately. `src/causation/preservation.py` flags each item's preservation urgency against **unverified, platform-general** retention estimates (~30 days public, ~60 days backup, ~2–7 years for serious allegations; actual retention varies by platform/policy and must be checked per source), and flags recollections first recorded >30 days after the earliest item as `delayed_record` — a note about exposure to memory reconstruction, applied symmetrically to all sources, never a credibility verdict. This layer is **defensive only**: it contains nothing that provokes or engineers anyone's reaction, and deliberately provoking a person to distort their memory is manipulation this project explicitly rejects. See [docs/MEMORY_AND_RETENTION.md](docs/MEMORY_AND_RETENTION.md).
@@ -114,6 +118,7 @@ causation ingest   --input case.json --vault vault.jsonl
 causation verify   --vault vault.jsonl
 causation analyze  --vault vault.jsonl --out report/
 causation demo     --input examples/demo_case.json --out report/
+causation intake   --input examples/intake_example.json --out report/
 ```
 
 Input format: see [examples/demo_case.json](examples/demo_case.json) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
@@ -147,6 +152,7 @@ Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Research background
 ## Roadmap
 
 - [x] v0.1 — Vault, independence, coordination, symmetry report, CLI, demo
+- [x] v0.1 — Screenshot intake: parse, agentic interview, best-evidence tiers, self-harm flags, built-in civil/criminal knowledge, lawyer-ready brief (no advice, no verdict)
 - [ ] v0.2 — Ingestors: X / Reddit / RSS / email (mbox) / web-archive snapshots
 - [ ] v0.2 — Causal coordination model (ACCD-style): separate shared interest from directed coordination using temporal precedence
 - [ ] v0.3 — Signed timestamps (RFC 3161), WORM export, court-export bundle (PDF + hash manifest)

@@ -8,7 +8,7 @@ from .legal import legal_report
 from .preservation import preservation_report
 from .models import Stance
 
-def build_report(vault: Vault) -> dict:
+def build_report(vault: Vault, intake_brief: dict | None = None) -> dict:
     items = vault.items()
     endorsing = [i for i in items if i.stance == Stance.SUPPORTING]
     clusters = detect_coordination(items)
@@ -23,15 +23,24 @@ def build_report(vault: Vault) -> dict:
         "symmetry": symmetry_summary(items),
         "legal": legal_report(vault),
         "preservation": preservation_report(vault),
+        "intake": intake_brief,
         "chronology": [{"id": i.id, "timestamp": i.timestamp, "source_id": i.source_id, "stance": i.stance.value} for i in sorted(items, key=lambda x: x.timestamp)],
         "verdict": None,
         "verdict_note": "Causation preserves and structures evidence. It does not decide guilt or innocence.",
     }
 
-def write_report(vault: Vault, out_dir: str) -> dict:
+def write_report(vault: Vault, out_dir: str, intake_brief: dict | None = None) -> dict:
     out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    r = build_report(vault)
+    r = build_report(vault, intake_brief=intake_brief)
     (out/"report.json").write_text(json.dumps(r, indent=2, ensure_ascii=False))
+    intake_line = ""
+    if intake_brief is not None:
+        intake_line = (
+            f"\n- Intake best-evidence tier: **{intake_brief['best_evidence']['tier']} "
+            f"({intake_brief['best_evidence']['tier_label']})**\n"
+            f"- Intake self-harm flags: **{len(intake_brief['self_harm_flags'])}** — review with a lawyer, not a finding\n"
+            f"- Intake: **NOT LEGAL ADVICE** — see intake brief, not this report, for the full disclaimer\n"
+        )
     md = f"""# Causation — Symmetry Report
 
 - Vault verified (hash chain intact): **{r['vault_verified']}**
@@ -40,7 +49,7 @@ def write_report(vault: Vault, out_dir: str) -> dict:
 - Effective independent sources: **{r['effective_independent_sources']}**
 - Contradicting evidence preserved: **{r['symmetry']['contradicting_preserved']}**
 - Verdict issued: **NONE** — {r['verdict_note']}
-
+{intake_line}
 ## Coordination clusters
 {json.dumps(r['coordination_clusters'], indent=2) if r['coordination_clusters'] else 'None detected at current thresholds.'}
 

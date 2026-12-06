@@ -6,7 +6,8 @@ Modules (stdlib only, v0.1):
 - `independence.py` — Token Jaccard near-duplicate clustering; effective independent source count.
 - `coordination.py` — Source-similarity network (content + synchrony), edge pruning, dense components, explainable score: 0.7*content + 0.3*synchrony.
 - `symmetry.py` — Stance/kind counts, contradicting-evidence check, missing-information and uncertainty lists.
-- `report.py` / `cli.py` — Auditable JSON + Markdown report, always with `verdict: null`.
+- `report.py` / `cli.py` — Auditable JSON + Markdown report, always with `verdict: null`. `intake` CLI command builds the lawyer-ready brief.
+- `intake.py` — Screenshot parse (no OCR), agentic interview (user version / own contribution / other side / witnesses / optics), best-evidence tiers 0–3, self-harm flags, built-in civil/criminal knowledge base. No verdict, no advice, `legal_conclusion` always None.
 
 Design invariants (enforced by tests):
 1. Tampering with a vault record breaks verification.
