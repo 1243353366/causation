@@ -1,18 +1,26 @@
 name: regression-and-review
 on: [push, pull_request]
+# Least privilege: CI reads the repo and nothing else. It uses no secrets.
+permissions:
+  contents: read
 jobs:
   regression:
     name: Regression (behaviour must not drift silently)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Actions are pinned by commit SHA, not by floating major tag —
+      # a moved tag cannot inject code into CI. SHAs verified against
+      # api.github.com/repos/actions/{checkout,setup-python}/git/ref/tags/v{4,5}.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: '3.12'}
-      - run: pip install -e . pytest
+      - run: pip install -e ".[dev]"
       - name: Full test suite
         run: pytest -q
       - name: Golden-baseline regression
         run: pytest -q tests/test_regression.py
+      - name: Supply-chain audit (Trojanization surface)
+        run: python -m causation audit --root .
       - name: End-to-end demo (CLI regression)
         run: |
           python -m causation demo --input examples/demo_case.json --out report
@@ -21,10 +29,10 @@ jobs:
     name: Independent code review (what was NOT tested)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: '3.12'}
-      - run: pip install -e . pytest
+      - run: pip install -e ".[dev]"
       - name: Independent checker — untested symbols, assumptions, negative/integration gaps
         run: python scripts/independent_check.py --root . --src src --tests tests
       - name: Byte-compile everything
