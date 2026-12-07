@@ -171,7 +171,116 @@ def main(argv=None):
                 seen.add(nxt); dfs(start, nxt, path + [nxt], seen); seen.discard(nxt)
     for s in graph: dfs(s, s, [s], {s})
 
+    # --- 0. supply-chain audit (runs FIRST: vet before executing) ---------
+    # The shipped runtime must never touch the network, spawn a process,
+    # execute dynamic code, read secrets, or unpickle data, and must be
+    # stdlib-only with no binary files. causation.supply does the scan;
+    # this checker only reports it. On a repo without that module the
+    # audit is skipped honestly (a warning), never silently passed.
+    #
+    # Two trust rules, because the audit module is itself under audit:
+    # (1) scan supply.py and __init__.py by AST structure before
+    # importing anything — importing executes module-level code, so
+    # a trojan there would run before the audit looked at it. Text
+    # matching is wrong here: it trips on docstrings, comments, and
+    # the allowlist's own pinned lines, which are strings, not code.
+    # The AST sees only code. This set is deliberately duplicated in
+    # src/causation/cli.py, not imported from the module it vets.
+    # (2) never trust the audit's own `clean` boolean — recompute it
+    # from the returned components. A one-line edit that flips the
+    # verdict is itself a finding. An audit that raises is a failure
+    # with a report, not a traceback.
+    _BOOTSTRAP_IMPORTS = {"socket", "urllib", "requests", "httpx", "ssl",
+                          "subprocess", "ctypes", "importlib", "os", "pickle",
+                          "marshal", "shelve", "http", "ftplib", "smtplib",
+                          "telnetlib", "xmlrpc", "websocket", "aiohttp",
+                          "asyncio", "multiprocessing", "builtins",
+                          "_socket", "_ssl", "_ctypes"}
+    _BOOTSTRAP_NAMES = {"eval", "exec", "compile", "__import__", "getattr",
+                        "breakpoint", "__builtins__"}
+    _BOOTSTRAP_OS_ATTRS = {"system", "popen", "execve", "execl", "execle",
+                           "execlp", "execv", "execvp", "execvpe", "spawnl",
+                           "spawnle", "spawnlp", "spawnv", "spawnve",
+                           "spawnvp", "spawnvpe", "fork", "posix_spawn",
+                           "posix_spawnp"}
+
+    def _bootstrap_scan(path):
+        try:
+            _tree = ast.parse(path.read_text(encoding="utf-8"))
+        except UnicodeDecodeError:
+            return [{"kind": "binary_file", "file": str(path), "line": 0,
+                     "line_text": "", "why": "Audit module is not valid UTF-8 — cannot be vetted."}]
+        except SyntaxError as exc:
+            return [{"kind": "unparseable", "file": str(path), "line": exc.lineno or 0,
+                     "line_text": "", "why": f"Audit module does not parse ({exc.msg}) — cannot be vetted."}]
+        _out = []
+        for _node in ast.walk(_tree):
+            if isinstance(_node, ast.Import):
+                for _alias in _node.names:
+                    if _alias.name.split(".")[0] in _BOOTSTRAP_IMPORTS:
+                        _out.append({"kind": "forbidden_import", "file": str(path), "line": _node.lineno,
+                                     "line_text": "", "why": f"Import of {_alias.name!r} in the audit module itself."})
+            elif isinstance(_node, ast.ImportFrom):
+                if _node.level == 0 and _node.module and _node.module.split(".")[0] in _BOOTSTRAP_IMPORTS:
+                    _out.append({"kind": "forbidden_import", "file": str(path), "line": _node.lineno,
+                                 "line_text": "", "why": f"Import of {_node.module!r} in the audit module itself."})
+            elif isinstance(_node, ast.Name) and _node.id in _BOOTSTRAP_NAMES and isinstance(_node.ctx, ast.Load):
+                _out.append({"kind": "dynamic_code", "file": str(path), "line": _node.lineno,
+                             "line_text": "", "why": f"Dynamic name {_node.id!r} in the audit module itself."})
+            elif (isinstance(_node, ast.Attribute) and isinstance(_node.value, ast.Name)
+                    and _node.value.id == "os" and _node.attr in _BOOTSTRAP_OS_ATTRS):
+                _out.append({"kind": "subprocess", "file": str(path), "line": _node.lineno,
+                             "line_text": "", "why": f"Dangerous os attribute {_node.attr!r} in the audit module itself."})
+        return _out
+
+    supply = {"status": "unavailable", "clean": None, "findings": [],
+              "binary_files": [], "stdlib_findings": [],
+              "note": "causation.supply not importable — supply audit skipped"}
+    _bootstrap_findings = []
+    for _name in ("supply.py", "__init__.py"):
+        _p = src_root / "causation" / _name
+        if _p.exists():
+            _bootstrap_findings.extend(_bootstrap_scan(_p))
+    if _bootstrap_findings:
+        supply = {"status": "audited", "clean": False, "findings": _bootstrap_findings,
+                  "binary_files": [], "stdlib_findings": [], "allowed_findings": [],
+                  "note": "Audit module fails its own bootstrap scan — it was not imported."}
+    else:
+        _inserted = False
+        try:
+            if str(src_root) not in sys.path:
+                sys.path.insert(0, str(src_root))
+                _inserted = True
+            from causation.supply import audit_repo as _audit_repo
+            _res = _audit_repo(root)
+            _recomputed = (not _res["findings"] and not _res["binary_files"]
+                           and not _res["stdlib_only"]["findings"])
+            _findings = list(_res["findings"])
+            if _res["clean"] != _recomputed:
+                _findings.append({"kind": "audit_verdict_mismatch", "file": "src/causation/supply.py",
+                                  "line": 0, "line_text": "",
+                                  "why": "Audit module's own verdict disagrees with its components — the module may be tampered with."})
+                _recomputed = False
+            supply = {"status": "audited", "clean": _recomputed,
+                      "findings": _findings, "binary_files": _res["binary_files"],
+                      "stdlib_findings": _res["stdlib_only"]["findings"],
+                      "allowed_findings": _res["allowed_findings"],
+                      "note": _res["note"]}
+        except ImportError:
+            pass
+        except Exception as exc:
+            supply = {"status": "failed", "clean": False,
+                      "findings": [{"kind": "audit_error", "file": "src/causation/supply.py", "line": 0,
+                                    "line_text": "", "why": f"Audit raised {exc!r} — treated as failed, not passed."}],
+                      "binary_files": [], "stdlib_findings": [], "allowed_findings": [],
+                      "note": "Supply-chain audit failed with an error — see findings."}
+        finally:
+            if _inserted:
+                sys.path.remove(str(src_root))
+
     # --- 1. execution ------------------------------------------------------
+    # Runs AFTER the supply-chain audit above, so a dirty audit is
+    # reported before any test code (which imports src/) executes.
     # pytest is a dev dependency, not stdlib: a fresh machine may not have
     # it. Missing pytest => NOT EXECUTED (critical, but honestly labelled),
     # never "tests fail" — no test ran.
@@ -203,12 +312,18 @@ def main(argv=None):
     elif execution["ran"] and not execution["passed"]: critical.append("Test suite FAILS when actually executed")
     if untested: critical.append(f"{len(untested)} public symbol(s) never named by any test")
     if not neg_present: critical.append("No negative tests at all — suite only checks that things work")
+    if supply["status"] in ("audited", "failed") and not supply["clean"]:
+        critical.append(
+            f"Supply-chain audit NOT clean: {len(supply['findings'])} blocked finding(s), "
+            f"{len(supply['binary_files'])} binary file(s), "
+            f"{len(supply['stdlib_findings'])} stdlib finding(s) — see docs/SUPPLY_CHAIN.md")
     warnings = []
     if neg_missing: warnings.append(f"Negative-test categories missing: {', '.join(neg_missing)}")
     if findings: warnings.append(f"{len(findings)} unchecked-assumption finding(s) in source")
     if not integration_tests: warnings.append("No integration test exercises >=2 source modules together")
     if cycles: warnings.append(f"Circular import cycle(s): {cycles}")
     if coverage["status"] == "unknown": warnings.append("Line coverage unknown (coverage.py missing) — do not quote a coverage %")
+    if supply["status"] == "unavailable": warnings.append("Supply-chain audit unavailable (causation.supply not importable) — Trojanization surface NOT checked")
 
     report = {
         "root": str(root),
@@ -219,6 +334,7 @@ def main(argv=None):
         "integration_tests": integration_tests,
         "circular_imports": cycles,
         "coverage": coverage,
+        "supply_chain": supply,
         "critical": critical, "warnings": warnings,
         "principle": "This report is a hypothesis list, not proof of correctness. Execution + independent tests + human review are separate layers.",
     }
@@ -231,7 +347,10 @@ def main(argv=None):
           f"- Negative categories present: **{', '.join(neg_present) or 'NONE'}**",
           f"- Negative categories MISSING: **{', '.join(neg_missing) or 'none'}**",
           f"- Integration tests: **{len(integration_tests)}**",
-          f"- Coverage: **{coverage['status']}** — {coverage['note']}", "",
+          f"- Coverage: **{coverage['status']}** — {coverage['note']}",
+          f"- Supply-chain audit: **{supply['status']}** — clean: **{supply['clean']}** "
+          f"({len(supply['findings'])} blocked finding(s), {len(supply['binary_files'])} binary file(s), "
+          f"{len(supply['stdlib_findings'])} stdlib finding(s))", "",
           "## Critical", *([f"- {c}" for c in critical] or ["- none"]), "",
           "## Warnings — what was NOT checked", *([f"- {w}" for w in warnings] or ["- none"]), "",
           "## Untested public symbols", *([f"- `{u['symbol']}` in {u['file']}" for u in untested] or ["- none"]), "",

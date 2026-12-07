@@ -122,9 +122,27 @@ causation verify   --vault vault.jsonl
 causation analyze  --vault vault.jsonl --out report/
 causation demo     --input examples/demo_case.json --out report/
 causation intake   --input examples/intake_example.json --out report/
+causation audit    --root .
 ```
 
 Input format: see [examples/demo_case.json](examples/demo_case.json) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
+## Supply-chain security
+
+A public repo can be Trojanized — a malicious PR, a compromised
+dependency, a fake fork. This repo makes tampering detectable, not
+impossible. The audit checks that the shipped runtime imports only
+a named allowlist of stdlib modules, declares no runtime
+dependencies, and pins its two dependencies (pytest, setuptools)
+exactly; it also scans dev-time code and shell files, and checks
+that every file is readable text. `causation audit --root .` runs
+the audit and exits non-zero when it is not clean. These checks
+catch literal and plain-import Trojans; they cannot catch every
+obfuscated one, and they cannot defeat a compromised maintainer
+account or a fake fork — see the limits in
+[docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md). The only canonical
+source is https://github.com/1243353366/causation — it is not
+published on PyPI or anywhere else.
 
 ## Architecture
 
@@ -156,6 +174,7 @@ Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Research background
 
 - [x] v0.1 — Vault, independence, coordination, symmetry report, CLI, demo
 - [x] v0.1 — Screenshot intake: parse, agentic interview, best-evidence tiers, self-harm flags, built-in civil/criminal knowledge, lawyer-ready brief (no advice, no verdict)
+- [x] v0.1 — Supply-chain audit: stdlib-only runtime, no network/process/dynamic-code/secrets in `src/`, no binary files, pinned CI actions, `causation audit` CLI (see [docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md))
 - [ ] v0.2 — Ingestors: X / Reddit / RSS / email (mbox) / web-archive snapshots
 - [ ] v0.2 — Causal coordination model (ACCD-style): separate shared interest from directed coordination using temporal precedence
 - [ ] v0.3 — Signed timestamps (RFC 3161), WORM export, court-export bundle (PDF + hash manifest)

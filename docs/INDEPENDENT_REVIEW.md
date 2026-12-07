@@ -33,6 +33,13 @@ come from names, structure, and executed behaviour.
 6. **Circular imports** between source modules.
 7. **Coverage honesty** — reports UNKNOWN if coverage.py is absent.
    It will never invent a percentage.
+8. **Supply-chain audit** — calls `causation.supply.audit_repo` on
+   the repo: forbidden patterns (network / process / dynamic code /
+   secrets / unsafe deserialization / native code) in the shipped
+   runtime, runtime dependencies, binary files. A finding is
+   critical; the audit failing fails the check. On a repo without
+   `causation.supply` it says so as a warning instead of silently
+   passing.
 
 ## First run on Causation (the humbling part)
 

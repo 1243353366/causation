@@ -1,6 +1,6 @@
 """Tests added BECAUSE scripts/independent_check.py flagged them as missing.
 Not written to confirm the implementation — written from the expected behaviour."""
-import json, pathlib, pytest
+import json, pathlib, pytest, shutil
 from causation.models import EvidenceItem, Stance, Kind
 from causation.vault import Vault
 from causation.independence import tokens, jaccard, cluster_duplicates
@@ -83,3 +83,77 @@ def test_checker_no_run_reports_without_pytest(tmp_path):
     report = json.loads((tmp_path/"rep/independent-report.json").read_text())
     assert report["execution"]["ran"] is False
     assert report["critical"] == []
+
+def _run_checker_subprocess(root, out):
+    # Run the checker in a FRESH interpreter, the way CI does: the
+    # in-process _load_checker() above reuses this test process's
+    # already-imported causation.supply, so it cannot exercise the
+    # production import path (sys.path insertion + import of the
+    # audited copy's module). A subprocess can.
+    import subprocess
+    import sys
+    checker = pathlib.Path(__file__).parent.parent / "scripts/independent_check.py"
+    result = subprocess.run(
+        [sys.executable, str(checker), "--root", str(root),
+         "--no-run", "--out", str(out)],
+        capture_output=True, text=True)
+    return result
+
+
+def _copy_repo(tmp_path):
+    root = pathlib.Path(__file__).parent.parent
+    clean = tmp_path / "repo"
+    shutil.copytree(root, clean, ignore=shutil.ignore_patterns(
+        ".git", "__pycache__", ".pytest_cache", "report",
+        "independent-report", "*.egg-info"))
+    return clean
+
+
+def test_checker_fails_on_planted_trojan_and_passes_clean(tmp_path):
+    # Supply-chain gate: the checker must fail a copy of the repo with
+    # a Trojan planted in the shipped runtime, and pass the clean copy.
+    # The planted line is appended to a *copy* in tmp — never to the repo.
+    # Run in a subprocess so the checker's import of the copy's
+    # supply module is the real production path, not this process's
+    # cached module.
+    clean = _copy_repo(tmp_path)
+    result = _run_checker_subprocess(clean, tmp_path / "rep-clean")
+    assert result.returncode == 0, result.stdout + result.stderr
+    vault = clean / "src/causation/vault.py"
+    vault.write_text(vault.read_text(encoding="utf-8") + "\nimport socket  # planted trojan\n",
+                     encoding="utf-8")
+    result = _run_checker_subprocess(clean, tmp_path / "rep-planted")
+    assert result.returncode == 1, result.stdout + result.stderr
+    report = json.loads((tmp_path / "rep-planted/independent-report.json").read_text())
+    assert report["supply_chain"]["status"] == "audited"
+    assert report["supply_chain"]["clean"] is False
+    assert any("Supply-chain audit NOT clean" in c for c in report["critical"])
+
+
+def test_checker_bootstrap_catches_trojan_in_audit_module_itself(tmp_path):
+    # B1: the audit module is itself under audit. A Trojan planted in
+    # supply.py must be caught by the checker's bootstrap text scan
+    # BEFORE the module is imported — not trusted because it says so.
+    clean = _copy_repo(tmp_path)
+    supply = clean / "src/causation/supply.py"
+    supply.write_text("import socket  # planted trojan in the audit module\n"
+                      + supply.read_text(encoding="utf-8"), encoding="utf-8")
+    result = _run_checker_subprocess(clean, tmp_path / "rep-bootstrap")
+    assert result.returncode == 1, result.stdout + result.stderr
+    report = json.loads((tmp_path / "rep-bootstrap/independent-report.json").read_text())
+    assert report["supply_chain"]["clean"] is False
+    assert any(f["kind"] == "forbidden_import" and f["file"].endswith("supply.py")
+               for f in report["supply_chain"]["findings"])
+
+
+def test_checker_reports_instead_of_crashing_on_unreadable_pyproject(tmp_path):
+    # M5: a non-UTF-8 pyproject.toml must fail the audit with a
+    # report, not kill the checker with a traceback before it writes
+    # anything.
+    clean = _copy_repo(tmp_path)
+    (clean / "pyproject.toml").write_bytes(b"\x00\xff\xfe not utf-8")
+    result = _run_checker_subprocess(clean, tmp_path / "rep-pyproject")
+    assert result.returncode == 1, result.stdout + result.stderr
+    report = json.loads((tmp_path / "rep-pyproject/independent-report.json").read_text())
+    assert report["supply_chain"]["clean"] is False
+    assert report["critical"] != []

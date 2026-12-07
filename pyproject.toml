@@ -1,5 +1,8 @@
 [build-system]
-requires = ["setuptools>=68"]
+# The build backend executes at install time, so it is pinned exactly
+# like pytest: a new setuptools release lands here only as a
+# deliberate commit, never silently via `pip install`.
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,7 +18,9 @@ keywords = ["forensics", "coordinated-inauthentic-behavior", "evidence", "osint"
 # Runtime is stdlib-only. Tests (and the independent checker, which
 # executes them) need pytest — a fresh clone does NOT have it, so the
 # checker must report "not executed", never "tests fail", without it.
-dev = ["pytest>=8"]
+# pytest is pinned exactly, not ranged: a new pytest release lands
+# here only as a deliberate commit, never silently via `pip install`.
+dev = ["pytest==9.2.0"]
 
 [project.scripts]
 causation = "causation.cli:main"
