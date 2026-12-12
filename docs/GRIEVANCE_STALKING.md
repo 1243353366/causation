@@ -11,11 +11,11 @@
 > [MEMORY_AND_RETENTION.md](MEMORY_AND_RETENTION.md) §4, which reject
 > provocation explicitly.
 >
-> The project author's personal verdict on this *method* of operating
-> — recruiting other people to carry a grievance so the author never
-> appears as the aggressor — is his own, and it is a verdict on a
-> method, not a diagnosis or a verdict on any person. Causation
-> itself issues no verdicts.
+> The project author's personal verdict on this is his own and is
+> recorded as his. Causation itself issues no verdicts and
+> diagnoses nobody. Whether pity or anger is the right frame for
+> it is, in his words, unsettled — "Maybe the frame is pity. Not
+> anger. Idk" — an open question, not a settled stance.
 
 ## 0. How to read this document
 
