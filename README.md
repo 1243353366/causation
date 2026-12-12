@@ -84,6 +84,10 @@ Start with a screenshot, not a conclusion. `src/causation/intake.py` parses the 
 
 Platforms delete things, and memory is reconstructive — so Causation preserves immediately. `src/causation/preservation.py` flags each item's preservation urgency against **unverified, platform-general** retention estimates (~30 days public, ~60 days backup, ~2–7 years for serious allegations; actual retention varies by platform/policy and must be checked per source), and flags recollections first recorded >30 days after the earliest item as `delayed_record` — a note about exposure to memory reconstruction, applied symmetrically to all sources, never a credibility verdict. This layer is **defensive only**: it contains nothing that provokes or engineers anyone's reaction, and deliberately provoking a person to distort their memory is manipulation this project explicitly rejects. See [docs/MEMORY_AND_RETENTION.md](docs/MEMORY_AND_RETENTION.md).
 
+## Grievance-stalking research
+
+Background research on the resentful/grievance stalking pattern (Mullen et al.'s typology), rumination and memory, self-worth and reward, cyberbullying, and self-regulation — with source quality labelled, unverified hypotheses marked as unverified, competing ordinary explanations first, and the author's borrowed-strength/"dragonborn" recognition framework recorded as analogy, not diagnosis. Its only use here is recognition and separation: no provocation, inducement, or engineering of consequences, no motive inference as fact, no verdict on any person. Full write-up: [docs/GRIEVANCE_STALKING.md](docs/GRIEVANCE_STALKING.md).
+
 ## Quick start
 
 Runtime: no dependencies — Python 3.10+ standard library only. Tests need

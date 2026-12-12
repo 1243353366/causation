@@ -12,5 +12,8 @@
 ## Law (background, not advice)
 - Coordinated fabrication can be relevant to defamation / civil conspiracy claims, where *agreement* is the core element — the historical 'rule of consistency' shows how central agreement has been. Causation produces evidence about coordination patterns; legal conclusions belong to courts.
 
+## Grievance / resentful stalking
+- Mullen et al. (1999) five-type typology (rejected, intimacy-seeking, incompetent, resentful, predatory); the resentful pattern — perceived injustice, revenge plus vindication, persistence — and its connections to rumination/memory, self-worth/reward, cyberbullying, and self-regulation are reviewed in [GRIEVANCE_STALKING.md](GRIEVANCE_STALKING.md), with verified vs. unverified claims labelled, competing ordinary explanations first, and recognition/separation as the only permitted use.
+
 ## Psychologizing
 See ETHICS.md. Inferring motives is not evidence. Showing provenance, duplication, and synchrony is.
