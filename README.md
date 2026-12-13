@@ -173,6 +173,7 @@ published on PyPI or anywhere else.
 ```
 
 Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Research background: [docs/RESEARCH.md](docs/RESEARCH.md)
+Scope discipline and test-quality criteria: [docs/SCOPE_AND_TEST_QUALITY.md](docs/SCOPE_AND_TEST_QUALITY.md).
 
 ## Roadmap
 
